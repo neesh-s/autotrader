@@ -1,0 +1,57 @@
+[data]
+feed = "sip"              # SIP is free once the data is 15+ minutes old: fine for an evening run
+history_days = 320        # calendar days of daily bars (need ~204 trading days)
+batch_size = 200          # symbols per bars request
+
+[universe]
+exchanges = ["NYSE", "NASDAQ", "AMEX", "BATS"]   # no OTC; ARCA dropped (only funds/ETPs remained there)
+# Alpaca has no ETF/fund flag, so non-company products are excluded by NAME.
+# Keywords: whole-word, case-insensitive, plural "s" allowed ("Fund" also matches "Funds").
+exclude_name_keywords = [
+  "ETF", "ETN", "Fund", "iShares", "SPDR", "ProShares", "Direxion", "GraniteShares",
+  "CurrencyShares", "MicroSectors", "Pacer", "Index", "FTSE", "Leveraged", "Inverse", "2X", "3X",
+  "Bitcoin", "Ethereum", "Solana", "Physical", "ADRhedged",
+  "Warrant", "Unit", "Right", "Preferred", "Notes", "Depositary Shares, each",
+  # SPACs (blank-check shells that sit near $10). Remove these two lines to allow them.
+  "Acquisition Corp", "Acquisition Corporation", "Acquisition Company", "Acquisition Ltd",
+  "Acquisition Inc", "SPAC",
+]
+# Regex patterns (case-insensitive) for things keywords can't express.
+exclude_name_patterns = [
+  # closed-end funds: sponsor name + Trust/Fund
+  '(BlackRock|Eaton Vance|Gabelli|GAMCO|Nuveen|Invesco|Franklin (Limited|Universal|Premier|Municipal|Managed|Master)|John Hancock|Royce|Calamos|Western Asset|Guggenheim|Sprott|abrdn|PIMCO|Cohen & Steers|XAI|Angel Oak|Thornburg|COtwo).*\bTrust\b',
+  '\bMunicipal\b|\bMuni\b',
+  '\bdue (January|February|March|April|May|June|July|August|September|October|November|December)\b',  # ETNs/bonds
+  '\bSeries \d+\b|\bCert\.|\(STRATS\)|Structured Products',
+]
+
+[screen]
+min_price = 10.0
+max_price = 100.0
+fast_sma = 50
+slow_sma = 200
+cross_window_days = 3            # cross must have happened within the last N trading days
+# Liquidity floor: the 20-day MEDIAN of daily dollar volume (close * volume) must be >= this (0 = off).
+# Median ignores one-off spike days. Ranking still uses the 20-day AVERAGE dollar volume.
+min_median_dollar_volume = 5_000_000
+volume_avg_days = 20
+
+[strategy]
+# sizing = "fraction": each buy uses cash_fraction of the remaining (unreserved) cash
+# sizing = "slots":    hold at most max_positions stocks; each buy targets account value / max_positions
+sizing = "slots"
+cash_fraction = 0.5
+max_positions = 10
+limit_buffer_pct = 3.0     # limit buy price = last close * (1 + this %)
+floor_step_pct = 5.0       # floors at entry * (1 + k * step); stop = one floor below the current floor
+reset_months = 6           # every N months sell all holdings at the open and start fresh (0 = off)
+reset_clears_sold = false  # true = on reset, previously sold stocks may be bought again
+market_filter_sma = 0      # N > 0: only place new buys when SPY's close is above its N-day average (0 = off)
+
+[backtest]
+initial_cash = 1000
+months = 6
+
+[live]
+# Real-money trading also needs ALPACA_PAPER=false in .env. Keep false while paper testing.
+allow_live = false
